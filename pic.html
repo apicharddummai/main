@@ -153,6 +153,70 @@
             if(e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) return false;
         };
     </script>
+	<!-- ===== ❄️ หิมะตก : เริ่ม ===== -->
+<script>
+(function () {
+    const END = new Date(2027, 0, 5, 23, 59);   // ปิดเองหลังวันนี้ (เดือน 0 = ม.ค.)
+    const COUNT = 45;                           // จำนวนเกล็ดหิมะ (มาก = แน่น)
+    if (new Date() > END) return;
+
+    const cv = document.getElementById('img-viewer')   // อยู่ในกรอบรูป หิมะจึงตกตอนขยายจอด้วย
+        .appendChild(document.createElement('canvas'));
+    cv.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:50';
+    const g = cv.getContext('2d');
+    const fit = () => { cv.width = innerWidth; cv.height = innerHeight; };
+    fit();
+    addEventListener('resize', fit);
+
+    // วาดเกล็ดหิมะ 6 แฉกเก็บไว้ใช้ซ้ำ
+    const flake = document.createElement('canvas');
+    flake.width = flake.height = 64;
+    const f = flake.getContext('2d');
+    f.translate(32, 32);
+    f.strokeStyle = '#ffffff';                  // สีหิมะ
+    f.shadowColor = '#2563eb';                  // เงาฟ้า ให้เห็นบนแผนที่สีอ่อน
+    f.shadowBlur = 5;
+    f.lineWidth = 3;
+    f.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+        f.beginPath();
+        f.moveTo(0, 0); f.lineTo(0, -27);
+        f.moveTo(0, -13); f.lineTo(-8, -21);
+        f.moveTo(0, -13); f.lineTo(8, -21);
+        f.stroke();
+        f.rotate(Math.PI / 3);
+    }
+
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const list = Array.from({ length: COUNT }, () => {
+        const size = rand(10, 28);
+        return { x: rand(0, innerWidth), y: rand(0, innerHeight), size,
+            v: size * 1.5 + 20, p: rand(0, 6.28), spin: rand(-.8, .8) };
+    });
+
+    let before = performance.now();
+    (function fall(now) {
+        const dt = Math.min((now - before) / 1000, 0.05) || 0;
+        before = now;
+        g.clearRect(0, 0, cv.width, cv.height);
+        g.globalAlpha = .7;                     // ความทึบ (0 - 1)
+        for (const s of list) {
+            s.y += s.v * dt;
+            s.p += dt;
+            s.x += Math.sin(s.p) * 25 * dt;
+            if (s.y > cv.height + s.size) { s.y = -s.size; s.x = rand(0, cv.width); }
+            g.save();
+            g.translate(s.x, s.y);
+            g.rotate(s.p * s.spin);
+            g.drawImage(flake, -s.size / 2, -s.size / 2, s.size, s.size);
+            g.restore();
+        }
+        requestAnimationFrame(fall);
+    })(before);
+})();
+</script>
+<!-- ===== ❄️ หิมะตก : จบ ===== -->
+	
 
 </body>
 </html>
