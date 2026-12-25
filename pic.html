@@ -1,159 +1,72 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Full Screen Image Slider</title>
-    <style>
-        body {
-            margin: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            background-color: #1a1a1a;
-            font-family: sans-serif;
-            color: white;
-            user-select: none;
-            overflow: hidden;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>โชว์รูปฮาๆ</title>
+<style>
+    body { margin: 0; background: #000; overflow: hidden; user-select: none; font-family: sans-serif; }
 
-        #img-viewer {
-            width: 95%;
-            max-width: 900px;
-            overflow: hidden;
-            border-radius: 4px;
-            position: relative;
-        }
+    #img-viewer { width: 100vw; height: 100vh; position: relative; overflow: hidden;
+        display: flex; justify-content: center; align-items: center; background: #000; }
 
-        .slider-track {
-            display: flex;
-            width: 100%;
-            /* ปรับเวลาเลื่อนให้ค่อยๆ เลื่อน ไม่พุ่งไว */
-            transition: transform 1.5s ease-in-out;
-        }
+    /* รูปหลัก: แสดงเต็มจอโดยไม่ตัดขอบ */
+    #photo { width: 100%; height: 100%; object-fit: contain; animation: funny 8s ease-in-out infinite; }
 
-        .slide {
-            min-width: 100%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
+    /* ท่าฮาๆ: นิ่ง แล้วเด้ง ส่าย ซูม เป็นระยะ */
+    @keyframes funny {
+        0%, 60%, 100% { transform: scale(1) rotate(0); }
+        65% { transform: scale(1.12) rotate(-4deg); }
+        70% { transform: scale(1.12) rotate(4deg); }
+        75% { transform: scale(1.12) rotate(-3deg); }
+        80% { transform: scale(.92) rotate(0); }
+        86% { transform: scale(1.05); }
+    }
 
-        img {
-            width: 100%;
-            height: auto;
-            display: block;
-            pointer-events: none;
-        }
+    .emoji { position: absolute; bottom: -80px; pointer-events: none; z-index: 40;
+        animation: rise linear forwards; }
+    @keyframes rise { to { transform: translateY(-120vh) rotate(30deg); } }
 
-        .controls {
-            margin-top: 20px;
-        }
-
-        .btn-fs {
-            padding: 8px 15px;
-            font-size: 20px;
-            cursor: pointer;
-            background: transparent;
-            color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.5);
-            border-radius: 4px;
-            transition: 0.3s;
-            font-weight: bold;
-            line-height: 1;
-        }
-
-        .btn-fs:hover {
-            background-color: rgba(255, 255, 255, 0.1);
-            border-color: #ffffff;
-            transform: scale(1.1);
-        }
-
-        #img-viewer:fullscreen {
-            width: 100vw;
-            height: 100vh;
-            max-width: none;
-            background-color: #000;
-            border-radius: 0;
-            display: flex;
-            align-items: center;
-        }
-
-        #img-viewer:fullscreen .slider-track,
-        #img-viewer:fullscreen .slide {
-            height: 100vh;
-        }
-
-        #img-viewer:fullscreen img {
-            max-height: 100vh;
-            width: auto;
-            max-width: 100vw;
-        }
-    </style>
+    #fs-btn { position: fixed; right: 20px; bottom: 20px; z-index: 100; padding: 10px 18px;
+        font-size: 18px; font-weight: bold; color: #fff; background: rgba(0,0,0,.5);
+        border: 1px solid #fff; border-radius: 8px; cursor: pointer; }
+    #img-viewer:fullscreen #fs-btn { display: none; }
+</style>
 </head>
-<body oncontextmenu="return false;">
+<body>
 
-    <div id="img-viewer">
-        <div class="slider-track" id="slider-track">
-            <div class="slide"><img src="https://i.postimg.cc/jjVdQXGd/1-25.png" alt="Map 1"></div>
-            <div class="slide"><img src="https://i.postimg.cc/13wYPz49/1.png" alt="Map 2"></div>
-            <div class="slide"><img src="https://i.postimg.cc/XvgHGDw8/2.png" alt="Map 3"></div>
-            <!-- รูปที่ 1 สำเนาต่อท้าย เพื่อให้เลื่อนต่อเนื่องไม่ตวัดกลับ -->
-            <div class="slide"><img src="https://i.postimg.cc/jjVdQXGd/1-25.png" alt="Map 1 Clone"></div>
-        </div>
-    </div>
+<div id="img-viewer">
+    <img id="photo" src="https://i.postimg.cc/7Pc0PQ2w/9D80AB58-5F17-4B19-B42A-F1AB19857EF9.jpg" alt="รูปฮาๆ">
+    <button id="fs-btn">⛶ ขยายจอ</button>
+</div>
 
-    <div class="controls">
-        <button class="btn-fs" onclick="toggleFullScreen()">ขยายจอ</button>
-    </div>
+<script>
+    const viewer = document.getElementById('img-viewer');
 
-    <script>
-        const track = document.getElementById('slider-track');
-        const realSlidesCount = 3; // จำนวนรูปจริง
-        let currentIndex = 0;
-        const slideDuration = 2500; // เวลาเลื่อนต่อ 1 ครั้ง (มิลลิวินาที) ต้องตรงกับ transition ใน CSS
+    // กดปุ่มเพื่อเต็มจอ / ดับเบิลคลิกเพื่อเข้าออกเต็มจอ
+    function toggleFullScreen() {
+        if (!document.fullscreenElement) viewer.requestFullscreen();
+        else document.exitFullscreen();
+    }
+    document.getElementById('fs-btn').onclick = toggleFullScreen;
+    viewer.ondblclick = toggleFullScreen;
 
-        function setTransition(enabled) {
-            track.style.transition = enabled ? `transform ${slideDuration / 1000}s ease-in-out` : 'none';
-        }
+    // อีโมจิหัวเราะลอยขึ้น (ลบส่วนนี้ได้ถ้าไม่เอา)
+    const EMOJIS = ['😂', '🤣', '😆', '🎉'];
+    setInterval(() => {
+        if (document.hidden) return;
+        const e = document.createElement('span');
+        e.className = 'emoji';
+        e.textContent = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+        e.style.left = Math.random() * 95 + 'vw';
+        e.style.fontSize = 30 + Math.random() * 40 + 'px';
+        e.style.animationDuration = 5 + Math.random() * 4 + 's';
+        e.onanimationend = () => e.remove();
+        viewer.appendChild(e);
+    }, 600);
+</script>
 
-        setInterval(() => {
-            currentIndex++;
-            setTransition(true);
-            track.style.transform = `translateX(-${currentIndex * 100}%)`;
-
-            // เมื่อเลื่อนมาถึงรูปสำเนา (ลำดับที่ 3 ใน 0-based index) ให้ดีดกลับไปตำแหน่ง 0 แบบเนียนๆ หลังเลื่อนจบ
-            if (currentIndex === realSlidesCount) {
-                setTimeout(() => {
-                    setTransition(false);
-                    currentIndex = 0;
-                    track.style.transform = `translateX(0%)`;
-                }, slideDuration);
-            }
-        }, 15000); // เปลี่ยนภาพทุก 10 วินาที
-
-        function toggleFullScreen() {
-            let elem = document.getElementById("img-viewer");
-            if (!document.fullscreenElement) {
-                if (elem.requestFullscreen) { elem.requestFullscreen(); }
-                else if (elem.webkitRequestFullscreen) { elem.webkitRequestFullscreen(); }
-                else if (elem.msRequestFullscreen) { elem.msRequestFullscreen(); }
-            } else {
-                if (document.exitFullscreen) { document.exitFullscreen(); }
-            }
-        }
-
-        document.onkeydown = function(e) {
-            if(e.keyCode == 123) return false;
-            if(e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) return false;
-            if(e.ctrlKey && e.shiftKey && e.keyCode == 'C'.charCodeAt(0)) return false;
-            if(e.ctrlKey && e.shiftKey && e.keyCode == 'J'.charCodeAt(0)) return false;
-            if(e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) return false;
-        };
-    </script>
-	<!-- ===== ❄️ หิมะตก : เริ่ม ===== -->
+<!-- ===== ❄️ หิมะตก : เริ่ม ===== -->
 <script>
 (function () {
     const END = new Date(2027, 0, 5, 23, 59);   // ปิดเองหลังวันนี้ (เดือน 0 = ม.ค.)
@@ -216,7 +129,6 @@
 })();
 </script>
 <!-- ===== ❄️ หิมะตก : จบ ===== -->
-	
 
 </body>
 </html>
