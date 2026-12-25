@@ -683,5 +683,113 @@ function renderBoard() {
 }
 </script>
 
+<!-- ===== 🎄 แต่งปีใหม่บอร์ด : เริ่ม ===== -->
+<script>
+(function () {
+    const END = new Date(2027, 0, 5, 23, 59);   // ปิดเองหลังวันนี้ (เดือน 0 = ม.ค.)
+    const SNOW = 28;                            // จำนวนหิมะ (ใส่ 0 = ปิด)
+    if (new Date() > END) return;
+
+    const HAT = "data:image/svg+xml," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">' +
+        '<path d="M18 74C24 34 52 8 78 14C96 18 106 34 108 58C96 46 88 44 82 46L96 74Z" fill="#dc2626"/>' +
+        '<rect x="8" y="70" width="98" height="22" rx="11" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>' +
+        '<circle cx="107" cy="62" r="11" fill="#fff" stroke="#cbd5e1" stroke-width="3"/></svg>');
+
+    const style = document.createElement('style');
+    style.textContent = `
+        h1 { background: linear-gradient(90deg, #b91c1c, #b45309, #15803d, #b91c1c);
+            background-size: 300% auto; -webkit-background-clip: text; background-clip: text;
+            animation: ny-shine 8s linear infinite; }
+        body.dark-mode h1 { background-image: linear-gradient(90deg, #fca5a5, #fde68a, #86efac, #fca5a5); }
+        @keyframes ny-shine { to { background-position: -300% center; } }
+
+        .header-logos { position: relative; }
+        .header-logos::after { content: ""; position: absolute; left: -9px; top: -7px;
+            width: 26px; height: 22px; transform: rotate(-22deg); pointer-events: none;
+            background: url("${HAT}") center / contain no-repeat; }
+
+        #ny-badge { position: absolute; left: 0; padding: 4px 14px; border-radius: 99px;
+            font-size: 14px; font-weight: 600; color: #fff; white-space: nowrap;
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            border: 1px solid #fcd34d; box-shadow: 0 0 12px rgba(251, 191, 36, .6);
+            animation: ny-glow 2s ease-in-out infinite alternate; }
+        @keyframes ny-glow { to { box-shadow: 0 0 4px rgba(251, 191, 36, .2); } }
+        @media (max-width: 1250px) { #ny-badge { display: none; } }
+
+        #ny-lights { position: fixed; top: 0; left: 0; width: 100%; display: flex;
+            justify-content: space-around; pointer-events: none; z-index: 60; }
+        #ny-lights i { width: 7px; height: 9px; border-radius: 0 0 50% 50%; color: #ef4444;
+            background: currentColor; box-shadow: 0 0 7px 1px currentColor;
+            animation: ny-blink 1.8s ease-in-out infinite alternate; }
+        #ny-lights i:nth-child(3n+2) { color: #f59e0b; animation-delay: -.6s; }
+        #ny-lights i:nth-child(3n) { color: #16a34a; animation-delay: -1.2s; }
+        @keyframes ny-blink { to { opacity: .3; } }
+    `;
+    document.head.appendChild(style);
+
+    const add = (parent, tag, props) =>
+        parent.appendChild(Object.assign(document.createElement(tag), props));
+
+    add(document.body, 'div', { id: 'ny-lights', innerHTML: '<i></i>'.repeat(48) });
+    add(document.querySelector('.header-container'), 'div',
+        { id: 'ny-badge', textContent: '🎉 สุขสันต์ปีใหม่ 2570' });
+
+    // หิมะตกเบาๆ
+    const cv = add(document.body, 'canvas', {});
+    cv.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:50';
+    const g = cv.getContext('2d');
+    const fit = () => { cv.width = innerWidth; cv.height = innerHeight; };
+    fit();
+    addEventListener('resize', fit);
+
+    function crystal(color) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 64;
+        const f = c.getContext('2d');
+        f.translate(32, 32);
+        f.strokeStyle = color;
+        f.lineWidth = 4;
+        f.lineCap = 'round';
+        for (let i = 0; i < 6; i++) {
+            f.beginPath();
+            f.moveTo(0, 0); f.lineTo(0, -27);
+            f.moveTo(0, -13); f.lineTo(-8, -21);
+            f.moveTo(0, -13); f.lineTo(8, -21);
+            f.stroke();
+            f.rotate(Math.PI / 3);
+        }
+        return c;
+    }
+    const blue = crystal('#60a5fa'), white = crystal('#ffffff');
+
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const list = Array.from({ length: SNOW }, () => {
+        const size = rand(8, 18);
+        return { x: rand(0, innerWidth), y: rand(0, innerHeight), size,
+            v: size + 15, p: rand(0, 6.28) };
+    });
+
+    let before = performance.now();
+    (function fall(now) {
+        const dt = Math.min((now - before) / 1000, 0.05) || 0;
+        before = now;
+        g.clearRect(0, 0, cv.width, cv.height);
+        g.globalAlpha = .5;
+        const sprite = document.body.classList.contains('dark-mode') ? white : blue;
+        for (const s of list) {
+            s.y += s.v * dt;
+            s.p += dt;
+            s.x += Math.sin(s.p) * 15 * dt;
+            if (s.y > cv.height + s.size) { s.y = -s.size; s.x = rand(0, cv.width); }
+            g.drawImage(sprite, s.x, s.y, s.size, s.size);
+        }
+        requestAnimationFrame(fall);
+    })(before);
+})();
+</script>
+<!-- ===== 🎄 แต่งปีใหม่บอร์ด : จบ ===== -->
+
+
 </body>
 </html>
