@@ -719,12 +719,12 @@ function renderBoard() {
 
         #ny-lights { position: fixed; top: 0; left: 0; width: 100%; display: flex;
             justify-content: space-around; pointer-events: none; z-index: 60; }
-        #ny-lights i { width: 7px; height: 9px; border-radius: 0 0 50% 50%; color: #ef4444;
-            background: currentColor; box-shadow: 0 0 7px 1px currentColor;
-            animation: ny-blink 1.8s ease-in-out infinite alternate; }
-        #ny-lights i:nth-child(3n+2) { color: #f59e0b; animation-delay: -.6s; }
-        #ny-lights i:nth-child(3n) { color: #16a34a; animation-delay: -1.2s; }
-        @keyframes ny-blink { to { opacity: .3; } }
+        #ny-lights i { width: 8px; height: 10px; border-radius: 0 0 50% 50%; color: #ef4444;
+            background: currentColor; box-shadow: 0 0 9px 3px currentColor;
+            animation: ny-blink 1.2s step-end infinite; }
+        #ny-lights i:nth-child(3n+2) { color: #f59e0b; animation-delay: -.4s; }
+        #ny-lights i:nth-child(3n) { color: #16a34a; animation-delay: -.8s; }
+        @keyframes ny-blink { 50% { opacity: .2; box-shadow: none; } }   /* 1.2s ด้านบน = ความเร็วกระพริบ */
     `;
     document.head.appendChild(style);
 
@@ -789,7 +789,6 @@ function renderBoard() {
 })();
 </script>
 <!-- ===== 🎄 แต่งปีใหม่บอร์ด : จบ ===== -->
-
 
 </body>
 </html>
